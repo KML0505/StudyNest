@@ -1,15 +1,24 @@
 // Networking layer. main.js only talks to this class.
 //
 // Supabase Realtime uses Broadcast for chat and Presence for player state.
-// If Supabase variables are missing, or initialization fails, the app falls
-// back to the Claude artifact room and then to solo mode.
+// It connects only when a player explicitly creates or joins a custom room.
 
 import { createClient } from "@supabase/supabase-js";
+import { MAX_PLAYERS } from "./config.js";
 
 const MAX_CHAT_MESSAGES = 20;
+const ROOM_CODE_CHARACTERS = "ABCDEFGHJKLMNPQRSTUVWXYZ23456789";
+const ROOM_CODE_PATTERN = /^[ABCDEFGHJKLMNPQRSTUVWXYZ23456789]{6}$/;
+
+export function createRoomCode() {
+  const bytes = new Uint8Array(6);
+  globalThis.crypto.getRandomValues(bytes);
+  return [...bytes]
+    .map((byte) => ROOM_CODE_CHARACTERS[byte % ROOM_CODE_CHARACTERS.length])
+    .join("");
+}
 
 export class Network {
-  room = null;
   chatMessages = [];
   receivedChats = new Map();
   nextChatId = 0;
@@ -20,68 +29,84 @@ export class Network {
     `player-${Date.now()}-${Math.random().toString(36).slice(2)}`;
   lastPresence = null;
 
-  async connect() {
+  async connect(roomCode) {
+    const code = String(roomCode ?? "").trim().toUpperCase();
+    if (!ROOM_CODE_PATTERN.test(code)) {
+      throw new Error("Enter a valid 6-character room code.");
+    }
+
     const url = import.meta.env.VITE_SUPABASE_URL;
     const key = import.meta.env.VITE_SUPABASE_ANON_KEY;
-
-    if (url && key) {
-      try {
-        this.supabase = createClient(url, key, {
-          realtime: { params: { eventsPerSecond: 10 } },
-        });
-        const roomName = import.meta.env.VITE_SUPABASE_ROOM ?? "studynest-room-01";
-        this.channel = this.supabase.channel(roomName, {
-          config: {
-            broadcast: { self: false, ack: true },
-            presence: { key: this.localId },
-          },
-        });
-
-        this.channel.on("broadcast", { event: "chat" }, ({ payload }) => {
-          this.addRemoteChat(payload);
-        });
-
-        await new Promise((resolve) => {
-          let resolved = false;
-          const finish = () => {
-            if (resolved) return;
-            resolved = true;
-            resolve();
-          };
-
-          this.channel.subscribe((status) => {
-            if (status === "SUBSCRIBED") {
-              this.connected = true;
-              if (this.lastPresence) this.channel.track(this.lastPresence);
-              finish();
-            } else if (status === "CHANNEL_ERROR" || status === "TIMED_OUT") {
-              this.connected = false;
-              finish();
-            }
-          });
-
-          setTimeout(finish, 8000);
-        });
-
-        if (this.connected) return true;
-        this.channel.unsubscribe();
-        this.channel = null;
-        this.supabase = null;
-      } catch (error) {
-        console.error("Could not connect to Supabase Realtime", error);
-        this.channel = null;
-        this.supabase = null;
-      }
+    if (!url || !key) {
+      throw new Error("Custom rooms aren't configured. Check the Supabase variables in Vercel.");
     }
 
-    // Preserve the Claude artifact room behavior when used in an artifact.
+    this.supabase = createClient(url, key, {
+      realtime: { params: { eventsPerSecond: 10 } },
+    });
+    const baseRoom = import.meta.env.VITE_SUPABASE_ROOM ?? "studynest-room-01";
+    this.channel = this.supabase.channel(`${baseRoom}-${code.toLowerCase()}`, {
+      config: {
+        private: false,
+        broadcast: { self: false, ack: true },
+        presence: { key: this.localId },
+      },
+    });
+
+    this.channel.on("broadcast", { event: "chat" }, ({ payload }) => {
+      this.addRemoteChat(payload);
+    });
+
     try {
-      this.room = (await window.claude?.use("room")) ?? null;
-      this.room?.onPeers(() => {});
-    } catch {
-      this.room = null;
+      await new Promise((resolve, reject) => {
+        let settled = false;
+        const finish = (error) => {
+          if (settled) return;
+          settled = true;
+          clearTimeout(timeout);
+          if (error) reject(error);
+          else resolve();
+        };
+        const timeout = setTimeout(() => {
+          finish(new Error("Timed out connecting to the room. Try again."));
+        }, 8000);
+
+        this.channel.subscribe((status) => {
+          if (status === "SUBSCRIBED") {
+            const occupants = Object.values(this.channel.presenceState())
+              .filter((states) => Array.isArray(states) && states.length > 0)
+              .length;
+            if (occupants >= MAX_PLAYERS) {
+              finish(new Error(`This room is full (${MAX_PLAYERS}/${MAX_PLAYERS}).`));
+              return;
+            }
+            this.connected = true;
+            this.lastPresence = { n: null, chat: [] };
+            this.channel.track(this.lastPresence).then(() => finish()).catch((error) => {
+              console.error("Could not publish initial room presence", error);
+              finish(new Error("Couldn't publish your room presence. Try again."));
+            });
+          } else if (status === "CHANNEL_ERROR" || status === "TIMED_OUT") {
+            finish(new Error("Couldn't connect. Check Supabase Realtime and the Vercel environment variables."));
+          } else if (status === "CLOSED") {
+            finish(new Error("The room connection was closed. Try again."));
+          }
+        });
+      });
+    } catch (error) {
+      await this.disconnect();
+      throw error;
     }
-    return this.room !== null;
+
+    return true;
+  }
+
+  async disconnect() {
+    this.connected = false;
+    const channel = this.channel;
+    this.channel = null;
+    this.supabase = null;
+    if (channel) await channel.unsubscribe();
   }
 
   publish(state) {
@@ -117,26 +142,20 @@ export class Network {
   }
 
   getRemotes() {
-    if (this.connected && this.channel) {
-      return Object.entries(this.channel.presenceState())
-        .filter(([id, states]) => id !== this.localId && states.length > 0)
-        .map(([id, states]) => {
-          const presence = states[0];
-          return { id, ...presence };
-        })
-        .filter((peer) => peer.n != null)
-        .slice(0, 3);
-    }
-    if (!this.room) return [];
-    return this.room
-      .peers()
-      .filter((p) => !p.isMe && p.presence && p.presence.n != null)
-      .sort((a, b) => (a.peer < b.peer ? -1 : 1)) // same order for everyone
-      .map((p) => ({ id: p.peer, ...p.presence }));
+    if (!this.connected || !this.channel) return [];
+    return Object.entries(this.channel.presenceState())
+      .filter(([id, states]) => id !== this.localId && states.length > 0)
+      .map(([id, states]) => {
+        const presence = states[0];
+        return { id, ...presence };
+      })
+      .filter((peer) => peer.n != null)
+      .slice(0, MAX_PLAYERS - 1);
   }
 
   getChatMessages() {
-    if (this.connected) return this.chatMessages
+    if (!this.connected) return [];
+    return this.chatMessages
       .filter((message) => Number.isFinite(message.at))
       .map((message) => ({
         id: `local:${message.id}`,
@@ -147,28 +166,6 @@ export class Network {
       .concat(this.remoteChatMessages())
       .sort((a, b) => a.at - b.at || a.id.localeCompare(b.id))
       .slice(-MAX_CHAT_MESSAGES);
-
-    if (!this.room) return [];
-    return this.room.peers()
-      .filter((peer) => !peer.isMe && peer.presence?.n != null)
-      .flatMap((peer) => {
-        const messages = Array.isArray(peer.presence.chat) ? peer.presence.chat : [];
-        return messages.flatMap((message) => {
-          if (
-            typeof message?.id !== "string" ||
-            typeof message.text !== "string" ||
-            !Number.isFinite(message.at) ||
-            Math.abs(message.at) > 8.64e15
-          ) return [];
-          return [{
-            id: `${peer.peer}:${message.id}`,
-            name: peer.presence.n,
-            text: message.text.slice(0, 80),
-            at: message.at,
-          }];
-        });
-      })
-      .sort((a, b) => a.at - b.at || a.id.localeCompare(b.id));
   }
 
   addRemoteChat(payload) {

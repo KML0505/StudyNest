@@ -5,7 +5,7 @@ const $ = (id) => document.getElementById(id);
 const seenChatMessages = new Set();
 const MAX_VISIBLE_CHAT_MESSAGES = 80;
 
-/** Avatar picker. Calls onEnter({ name, shape }) when the player clicks Enter. */
+/** Avatar picker. Calls onEnter with the selected play mode and room code. */
 export function initPicker(onEnter) {
   let selected = 0;
   const grid = $("shapes");
@@ -34,14 +34,39 @@ export function initPicker(onEnter) {
   });
   grid.children[0].classList.add("selected");
 
-  const enter = () => {
+  const entryButtons = [
+    $("play-solo"),
+    $("create-room"),
+    $("join-room-form").querySelector("button[type=submit]"),
+  ];
+  const enter = async (mode) => {
     const name = $("nickname").value.trim().slice(0, 12) || "Guest";
-    $("intro").hidden = true;
-    $("actions").hidden = false;
-    onEnter({ name, shape: selected });
+    const status = $("entry-status");
+    const roomCode = $("room-code-input").value.trim().toUpperCase();
+    status.textContent = mode === "solo" ? "Starting solo room…" : "Connecting…";
+    entryButtons.forEach((button) => { button.disabled = true; });
+    try {
+      const result = await onEnter({ name, shape: selected, mode, roomCode });
+      $("intro").hidden = true;
+      $("actions").hidden = false;
+      if (result?.roomCode) {
+        $("active-room-code").textContent = result.roomCode;
+        $("room-info").hidden = false;
+      } else {
+        $("room-info").hidden = true;
+      }
+    } catch (error) {
+      status.textContent = error instanceof Error ? error.message : "Could not enter the room.";
+    } finally {
+      entryButtons.forEach((button) => { button.disabled = false; });
+    }
   };
-  $("enter").onclick = enter;
-  $("nickname").addEventListener("keydown", (e) => e.key === "Enter" && enter());
+  $("play-solo").onclick = () => enter("solo");
+  $("create-room").onclick = () => enter("create");
+  $("join-room-form").addEventListener("submit", (event) => {
+    event.preventDefault();
+    enter("join");
+  });
 }
 
 /** Walk / Study / Watch TV buttons. */
@@ -101,11 +126,13 @@ export const setChatVisible = (visible) => ($("chat").hidden = !visible);
 export const isTyping = () => document.activeElement?.tagName === "INPUT";
 
 /** Top-right "who's here" list. players: [{ name, shape, isMe }] */
-export function renderPanel(players) {
+export function renderPanel(players, multiplayer = true) {
   const panel = $("panel");
   panel.replaceChildren();
   const heading = document.createElement("b");
-  heading.textContent = `In the room · ${players.length}/${MAX_PLAYERS}`;
+  heading.textContent = multiplayer
+    ? `In the room · ${players.length}/${MAX_PLAYERS}`
+    : "Solo room · 1/1";
   panel.appendChild(heading);
 
   players.forEach((p) => {
