@@ -10,6 +10,18 @@ npm run dev
 npm run build    
 ```
 
+## Play solo or with friends
+
+The app starts in solo mode. To play together, create a room and share its
+6-character code, or enter a code to join someone else's room. Custom rooms use
+Supabase Realtime and allow up to 4 connected players. Rooms are temporary and
+close when everyone leaves; anyone with the code can join.
+
+Set `VITE_SUPABASE_URL` and `VITE_SUPABASE_ANON_KEY` in Vercel to enable custom
+rooms, then redeploy. `VITE_SUPABASE_ROOM` is an optional channel namespace
+prefix; it defaults to `studynest-room-01`. The public anon key is intended for
+browser use; never use a Supabase service-role key here.
+
 ## Controls
 
 | Action | How |

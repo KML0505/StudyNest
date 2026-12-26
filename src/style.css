@@ -44,6 +44,7 @@ button {
   transition: background .15s, color .15s, border-color .15s;
 }
 button:hover { background: rgba(255, 255, 255, .11); border-color: rgba(255, 255, 255, .24); }
+button:disabled { cursor: wait; opacity: .65; }
 button.active { background: var(--accent); color: var(--accent-ink); border-color: var(--accent); }
 button.solid { background: var(--accent); color: var(--accent-ink); border-color: var(--accent); font-weight: 700; }
 button.solid:hover { background: #e1ff9f; border-color: #e1ff9f; }
@@ -68,6 +69,13 @@ input::placeholder { color: #aeb2b4; }
 #panel b { display: block; margin-bottom: 6px; font-weight: 700; }
 #panel .row { display: flex; align-items: center; gap: 8px; margin: 3px 0; }
 #panel .note, .note { opacity: .65; font-size: 12px; margin: 8px 0 0; }
+#room-info {
+  position: fixed; left: 12px; top: calc(12px + env(safe-area-inset-top, 0px)); z-index: 2;
+  padding: 10px 12px; min-width: 150px; font-size: 11px;
+}
+#room-info span, #room-info strong, #room-info small { display: block; }
+#room-info strong { color: var(--accent); font-size: 16px; letter-spacing: .12em; }
+#room-info small { margin-top: 3px; color: var(--muted); }
 .dot { width: 8px; height: 8px; border-radius: 50%; flex: none; box-shadow: 0 0 0 2px rgba(255,255,255,.08); }
 
 #main-controls {
@@ -155,7 +163,12 @@ input::placeholder { color: #aeb2b4; }
 .field-label, .picker-label { display: block; margin-bottom: 7px; color: #d8dad8; font-size: 11px; font-weight: 700; }
 .picker-label { margin: 15px 0 7px; }
 #intro input { width: 100%; }
-#enter { width: 100%; margin-top: 14px; padding: 12px; }
+.entry-actions { display: grid; grid-template-columns: 1fr 1fr; gap: 7px; margin-top: 15px; }
+.entry-actions button { min-height: 42px; }
+#join-room-form { margin-top: 14px; padding-top: 13px; border-top: 1px solid var(--line); }
+.join-room { display: flex; gap: 7px; }
+.join-room input { flex: 1; text-transform: uppercase; }
+#entry-status { min-height: 17px; margin: 10px 0 0; color: var(--accent); font-size: 12px; }
 #shapes { display: grid; grid-template-columns: repeat(4, 1fr); gap: 7px; }
 #shapes button {
   min-height: 82px; display: flex; flex-direction: column; align-items: center; justify-content: center;

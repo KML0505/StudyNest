@@ -2,14 +2,13 @@ import * as THREE from "three";
 import { renderer, scene, camera, rig, updateCamera } from "./scene.js";
 import { buildRoom, TV_CENTER, RECORD_POS } from "./room.js";
 import { Avatar } from "./avatar.js";
-import { Network } from "./multiplayer.js";
+import { Network, createRoomCode } from "./multiplayer.js";
 import * as media from "./media.js";
 import { SEATS, BOUNDS, KEY_DIRS, MAX_PLAYERS, ZOOM, RECORD_RANGE } from "./config.js";
 import { initPicker, initActions, initChat, appendChatMessage, highlightAction, renderPanel, setChatVisible, isTyping } from "./ui.js";
 
 const room = buildRoom();
 const net = new Network();
-net.connect();
 media.initMusic();
 
 let me = null;                 // my avatar
@@ -114,10 +113,16 @@ function tvRect() {
 
 // ---------- Input ----------
 
-initPicker(({ name, shape }) => {
+initPicker(async ({ name, shape, mode, roomCode }) => {
+  let activeRoomCode = null;
+  if (mode !== "solo") {
+    activeRoomCode = mode === "create" ? createRoomCode() : roomCode;
+    await net.connect(activeRoomCode);
+  }
   me = new Avatar({ shape, name, x: 0, z: 3 });
   publish();
   highlightAction("walk");
+  return { roomCode: activeRoomCode };
 });
 initActions(chooseAction);
 initChat(sendChat);
@@ -205,7 +210,10 @@ function frame(now) {
   const roster = everyone.map((a) => a.name + a.shape).join("|");
   if (roster !== lastRoster) {
     lastRoster = roster;
-    if (me) renderPanel(everyone.map((a) => ({ name: a.name, shape: a.shape, isMe: a === me })));
+    if (me) renderPanel(
+      everyone.map((a) => ({ name: a.name, shape: a.shape, isMe: a === me })),
+      net.connected
+    );
   }
   setChatVisible(everyone.length > 1 && !tvMode);
 
