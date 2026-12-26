@@ -1,0 +1,120 @@
+import * as THREE from "three";
+import { scene, box, rbox, cyl, textTexture } from "./scene.js";
+
+// Minimal, calm palette. Back-left wall is x = -6, back-right wall is z = -6.
+const C = {
+  wall: "#b9c0b4", wall2: "#cbd0c4", floor: "#8d8173", rug: "#65705e",
+  wood: "#a67d57", white: "#dddcd2", dark: "#24272a", sofa: "#59675d", sofa2: "#46544b",
+  cushion: "#7b8a72", green: "#728c63", paper: "#ded8c8",
+};
+
+export const TV_CENTER = new THREE.Vector3(2.6, 3, -5.9);
+export const RECORD_POS = new THREE.Vector3(-2, 0, -5.5);
+
+/** Four slim legs at the corners of a w x d rectangle centred on (x, z). */
+function legs(w, d, h, color, x, z, r = 0.04) {
+  [[-1, -1], [1, -1], [-1, 1], [1, 1]].forEach(([i, j]) =>
+    cyl(r, r * 0.8, h, color, x + (i * w) / 2, h / 2, z + (j * d) / 2)
+  );
+}
+
+function shell() {
+  rbox(12, 0.3, 12, C.floor, 0, -0.15, 0, 0.04);
+  const left = box(0.3, 5, 12, C.wall, -6.15, 2.5, 0);
+  const right = box(12.3, 5, 0.3, C.wall2, 0, 2.5, -6.15);
+  rbox(5.2, 0.03, 3.6, C.rug, 2.5, 0.015, -0.4, 0.012); // rug under sofa + table
+  rbox(12, 0.12, 0.12, C.dark, 0, 0.12, -5.96, 0.02);
+  rbox(0.12, 0.12, 12, C.dark, -5.96, 0.12, 0, 0.02);
+  return { left, right };
+}
+
+function wallDetails() {
+  rbox(2.6, 1.25, 0.08, C.paper, -5.95, 3.15, 2.6, 0.02).rotation.y = Math.PI / 2;
+  rbox(2.3, 0.08, 0.04, C.wood, -5.88, 3.15, 2.6, 0.01).rotation.y = Math.PI / 2;
+  rbox(0.08, 0.72, 0.04, C.wood, -5.88, 3.15, 2.6, 0.01).rotation.y = Math.PI / 2;
+}
+
+function desk() {
+  rbox(1.7, 0.1, 6.2, C.wood, -5.05, 1.3, -2.5, 0.04);               // top
+  rbox(1.6, 1.25, 0.9, C.white, -5.05, 0.62, -5.2, 0.04);            // drawer unit
+  [-4.35, -5.75].forEach((x) => cyl(0.04, 0.035, 1.25, C.white, x, 0.62, 0.4)); // far legs
+
+  [-4.2, -3, -1.8, -0.6].forEach((z) => {
+    rbox(0.48, 0.035, 0.68, "#c9ccd3", -5.05, 1.37, z, 0.014);        // laptop base
+    rbox(0.04, 0.48, 0.68, C.dark, -5.31, 1.63, z, 0.01);             // laptop screen
+    rbox(0.62, 0.12, 0.62, C.white, -3.9, 0.64, z, 0.05);             // chair seat
+    rbox(0.08, 0.6, 0.6, C.white, -3.6, 1.0, z, 0.04);                // chair back
+    cyl(0.05, 0.05, 0.5, C.dark, -3.9, 0.33, z);                      // pedestal
+    cyl(0.3, 0.3, 0.04, C.dark, -3.9, 0.04, z);                       // base
+  });
+
+  cyl(0.15, 0.15, 0.04, C.dark, -5.05, 1.37, -5.3);                    // desk lamp
+  cyl(0.02, 0.02, 0.5, C.dark, -5.05, 1.6, -5.3);
+  cyl(0.12, 0.2, 0.25, C.paper, -5.05, 1.9, -5.3, "#ffb866");
+}
+
+/** Console + turntable. Returns the spinning vinyl. */
+function recordPlayer() {
+  const { x, z } = RECORD_POS;
+  rbox(2.2, 0.55, 0.9, C.wood, x, 0.5, z, 0.04);
+  legs(2, 0.7, 0.22, C.dark, x, z, 0.03);
+  rbox(1.1, 0.1, 0.75, C.white, x - 0.2, 0.83, z, 0.03);                // deck
+  cyl(0.3, 0.3, 0.04, C.dark, x - 0.35, 0.9, z);                         // platter
+  const vinyl = cyl(0.27, 0.27, 0.02, "#111114", x - 0.35, 0.93, z);
+  const label = cyl(0.08, 0.08, 0.025, "#b5654f", 0, 0, 0);
+  vinyl.add(label);
+  rbox(0.5, 0.02, 0.03, "#c9ccd3", x + 0.05, 0.95, z + 0.1, 0.01).rotation.y = 0.5; // tonearm
+  rbox(2.2, 0.06, 0.4, C.wood, x, 2.4, z - 0.25, 0.025);               // floating shelf
+  [C.green, "#b5654f", "#6f86a8"].forEach((c, i) => rbox(0.1, 0.4, 0.3, c, x - 0.5 + i * 0.12, 2.63, z - 0.25, 0.015));
+  return vinyl;
+}
+
+function tvWall() {
+  rbox(5.2, 0.5, 0.8, C.wood, 2.6, 0.47, -5.5, 0.04);
+  legs(5, 0.6, 0.22, C.dark, 2.6, -5.5, 0.03);
+  rbox(4.3, 2.5, 0.08, C.dark, 2.6, 3, -5.97, 0.03);                    // thin bezel
+
+  const t = textTexture("Click to watch", 4, 2.25, "#17171c", "#cdbfb6", 18);
+  t.ctx.fillStyle = "#cdbfb6";
+  t.ctx.beginPath(); t.ctx.moveTo(118, 28); t.ctx.lineTo(118, 58); t.ctx.lineTo(142, 43); t.ctx.fill();
+  t.texture.needsUpdate = true;
+  const screen = new THREE.Mesh(new THREE.PlaneGeometry(4.1, 2.3), new THREE.MeshBasicMaterial({ map: t.texture }));
+  screen.position.copy(TV_CENTER);
+  scene.add(screen);
+  return screen;
+}
+
+function sofaAndTable() {
+  rbox(4.6, 0.4, 1.7, C.sofa, 2.5, 0.45, 1.7, 0.12);                    // seat base
+  rbox(4.6, 0.75, 0.4, C.sofa2, 2.5, 0.95, 2.5, 0.12);                  // back
+  [0.5, 4.5].forEach((x) => rbox(0.4, 0.65, 1.7, C.sofa2, x, 0.62, 1.7, 0.12)); // arms
+  [1.1, 2.5, 3.9].forEach((x) => rbox(1.35, 0.18, 1.2, C.cushion, x, 0.74, 1.5, 0.08)); // cushions
+  legs(4.2, 1.3, 0.25, C.dark, 2.5, 1.7, 0.035);
+
+  rbox(1.5, 0.06, 0.9, C.wood, 2.5, 0.5, -0.6, 0.03);                   // coffee table
+  legs(1.3, 0.7, 0.5, C.dark, 2.5, -0.6, 0.03);
+  cyl(0.1, 0.08, 0.14, C.white, 2.7, 0.6, -0.6);
+  const bud = new THREE.Mesh(new THREE.SphereGeometry(0.13, 16, 12), new THREE.MeshStandardMaterial({ color: C.green }));
+  bud.position.set(2.7, 0.76, -0.6);
+  scene.add(bud);
+}
+
+function plant() {
+  cyl(0.25, 0.2, 0.45, C.white, 5.4, 0.22, -1.8);
+  [[0, 0.85, 0, 0.36], [0.12, 1.15, 0.05, 0.26]].forEach(([dx, y, dz, r]) => {
+    const m = new THREE.Mesh(new THREE.SphereGeometry(r, 16, 12), new THREE.MeshStandardMaterial({ color: C.green, roughness: 0.9 }));
+    m.position.set(5.4 + dx, y, -1.8 + dz); m.castShadow = true; scene.add(m);
+  });
+}
+
+/** Builds the room. Returns the pieces main.js needs to animate or click. */
+export function buildRoom() {
+  const walls = shell();
+  wallDetails();
+  desk();
+  const vinyl = recordPlayer();
+  const tvScreen = tvWall();
+  sofaAndTable();
+  plant();
+  return { walls, vinyl, tvScreen };
+}
