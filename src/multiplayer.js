@@ -82,7 +82,14 @@ export class Network {
             }
             this.connected = true;
             this.lastPresence = { n: null, chat: [] };
-            this.channel.track(this.lastPresence).then(() => finish()).catch((error) => {
+            this.channel.track(this.lastPresence).then((status) => {
+              if (status !== "ok") {
+                console.error("Could not publish initial room presence", status);
+                finish(new Error("Supabase Realtime couldn't publish your room presence. Check the project's Realtime settings and try again."));
+                return;
+              }
+              finish();
+            }).catch((error) => {
               console.error("Could not publish initial room presence", error);
               finish(new Error("Couldn't publish your room presence. Try again."));
             });
@@ -112,13 +119,12 @@ export class Network {
   publish(state) {
     this.lastPresence = { ...state, chat: this.chatMessages };
     if (this.connected && this.channel) {
-      this.channel.track(this.lastPresence).catch((error) => {
+      this.channel.track(this.lastPresence).then((status) => {
+        if (status !== "ok") console.error("Could not publish room presence", status);
+      }).catch((error) => {
         console.error("Could not publish room presence", error);
       });
     }
-    this.room?.presence({ ...state, chat: this.chatMessages }).catch((error) => {
-      console.error("Could not publish room presence", error);
-    });
   }
 
   sendChat(text, name = "") {
@@ -134,6 +140,8 @@ export class Network {
         type: "broadcast",
         event: "chat",
         payload: { ...message, name: name.slice(0, 12) },
+      }).then((status) => {
+        if (status !== "ok") console.error("Could not send room chat", status);
       }).catch((error) => {
         console.error("Could not send room chat", error);
       });
