@@ -43,4 +43,3 @@ export const PLAYLISTS = [
   { name: "Deep Focus", id: "37i9dQZF1DWZeKCadgRdKQ" },
   { name: "Peaceful Piano", id: "37i9dQZF1DX4sWSpwq3LiO" },
 ];
-export const DEFAULT_VIDEO = "jfKfPfyJRdk"; // a lofi live stream

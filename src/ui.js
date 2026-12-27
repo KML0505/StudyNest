@@ -82,9 +82,14 @@ export function highlightAction(action) {
   );
 }
 
-/** Chat bar (only shown when someone else is in the room). */
+/** Chat bar for connected custom rooms. */
 export function initChat(onSend) {
-  $("chat").addEventListener("submit", (e) => {
+  const chat = $("chat");
+  chat.addEventListener("focusin", () => chat.classList.add("expanded"));
+  chat.addEventListener("focusout", (event) => {
+    if (!chat.contains(event.relatedTarget)) chat.classList.remove("expanded");
+  });
+  chat.addEventListener("submit", (e) => {
     e.preventDefault();
     const text = $("chat-input").value.trim();
     if (text) onSend(text.slice(0, 80));

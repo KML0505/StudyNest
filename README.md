@@ -28,5 +28,10 @@ browser use; never use a Supabase service-role key here.
 |---|---|
 | Walk | Click the floor, or WASD / arrow keys |
 | Study | **Study** button → sit at a free desk chair |
-| Watch TV | **Watch TV** button → sit on the sofa (the TV only plays while someone watches) |
-| Chat | Send messages in the room chat (appears when 2+ people are connected) |
+| Watch TV | **Watch TV** button → sit on the sofa, then click the TV to search or play a video |
+| Chat | Focus the lower-left chat bar to expand it and see room history |
+
+Music and YouTube searches open results on their respective sites. Paste a Spotify
+or YouTube link into the same search field to play it in the room. The TV screen
+stays black until you start watching; while open, it shows a slow aurora animation
+behind the search controls.

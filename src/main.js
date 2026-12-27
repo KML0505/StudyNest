@@ -192,6 +192,8 @@ function frame(now) {
   requestAnimationFrame(frame);
   const dt = Math.min(0.05, (now - lastTime) / 1000);
   lastTime = now;
+  room.tvScreen.material.uniforms.uTime.value = now / 1000;
+  room.tvScreen.material.uniforms.uActive.value = tvMode ? 1 : 0;
 
   applyKeys(now);
   syncRemotes();
@@ -215,7 +217,7 @@ function frame(now) {
       net.connected
     );
   }
-  setChatVisible(everyone.length > 1 && !tvMode);
+  setChatVisible(net.connected && !tvMode);
 
   // Record player: spin while music is loaded; offer the button when close.
   room.vinyl.rotation.y += dt * (media.music.playing ? 2.4 : 0);

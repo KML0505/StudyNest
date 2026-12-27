@@ -33,9 +33,9 @@
   <form id="chat" hidden>
     <div id="chat-log" role="log" aria-label="Room messages" aria-live="polite" aria-relevant="additions"></div>
     <div class="chat-compose">
-    <label class="sr-only" for="chat-input">Room message</label>
-    <input id="chat-input" maxlength="80" placeholder="Message the room…" autocomplete="off" />
-    <button type="submit">Send <span aria-hidden="true">↗</span></button>
+      <label class="sr-only" for="chat-input">Room message</label>
+      <input id="chat-input" maxlength="80" placeholder="Message the room…" autocomplete="off" />
+      <button type="submit">Send <span aria-hidden="true">↗</span></button>
     </div>
   </form>
 
@@ -44,11 +44,11 @@
     <header><h2>Music</h2><button id="music-close" type="button" aria-label="Close music panel">Close</button></header>
     <div id="playlists"></div>
     <form id="music-form">
-      <label class="sr-only" for="music-url">Spotify link</label>
-      <input id="music-url" placeholder="Paste a Spotify link…" autocomplete="off" />
-      <button>Load</button>
+      <label class="sr-only" for="music-url">Search Spotify or paste a link</label>
+      <input id="music-url" type="search" placeholder="Search Spotify or paste a link…" autocomplete="off" />
+      <button>Search / Play</button>
     </form>
-    <p class="note">Pick a playlist or paste a Spotify link.</p>
+    <p id="music-status" class="note" role="status" aria-live="polite">Search opens Spotify in a new tab. Paste a Spotify link to play it here.</p>
     <div id="music-frame"></div>
   </aside>
 
@@ -56,10 +56,11 @@
   <div id="tv">
     <iframe id="tv-frame" allow="autoplay; encrypted-media; fullscreen" allowfullscreen></iframe>
     <form id="tv-bar">
-      <label class="sr-only" for="tv-url">YouTube link</label>
-      <input id="tv-url" placeholder="Paste a YouTube link…" autocomplete="off" />
-      <button>Play</button>
+      <label class="sr-only" for="tv-url">Search YouTube or paste a video link</label>
+      <input id="tv-url" type="search" placeholder="Search YouTube or paste a video link…" autocomplete="off" />
+      <button>Search / Play</button>
       <button type="button" id="tv-back">Back to room</button>
+      <span id="tv-status" role="status" aria-live="polite"></span>
     </form>
   </div>
 

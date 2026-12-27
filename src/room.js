@@ -1,5 +1,5 @@
 import * as THREE from "three";
-import { scene, box, rbox, cyl, textTexture } from "./scene.js";
+import { scene, box, rbox, cyl } from "./scene.js";
 
 // Minimal, calm palette. Back-left wall is x = -6, back-right wall is z = -6.
 const C = {
@@ -74,11 +74,37 @@ function tvWall() {
   legs(5, 0.6, 0.22, C.dark, 2.6, -5.5, 0.03);
   rbox(4.3, 2.5, 0.08, C.dark, 2.6, 3, -5.97, 0.03);                    // thin bezel
 
-  const t = textTexture("Click to watch", 4, 2.25, "#17171c", "#cdbfb6", 18);
-  t.ctx.fillStyle = "#cdbfb6";
-  t.ctx.beginPath(); t.ctx.moveTo(118, 28); t.ctx.lineTo(118, 58); t.ctx.lineTo(142, 43); t.ctx.fill();
-  t.texture.needsUpdate = true;
-  const screen = new THREE.Mesh(new THREE.PlaneGeometry(4.1, 2.3), new THREE.MeshBasicMaterial({ map: t.texture }));
+  const material = new THREE.ShaderMaterial({
+    uniforms: {
+      uTime: { value: 0 },
+      uActive: { value: 0 },
+    },
+    vertexShader: `
+      varying vec2 vUv;
+      void main() {
+        vUv = uv;
+        gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.0);
+      }
+    `,
+    fragmentShader: `
+      varying vec2 vUv;
+      uniform float uTime;
+      uniform float uActive;
+
+      void main() {
+        float time = uTime * 0.12;
+        float ridge = 0.48 + 0.11 * sin(vUv.x * 5.0 + time);
+        ridge += 0.035 * sin(vUv.x * 11.0 - time * 0.7);
+        float ribbon = exp(-pow((vUv.y - ridge) * 5.0, 2.0));
+        float upperRibbon = exp(-pow((vUv.y - ridge - 0.12) * 7.0, 2.0));
+        float glow = (ribbon * 0.32 + upperRibbon * 0.12) * uActive;
+        vec3 aurora = mix(vec3(0.08, 0.24, 0.20), vec3(0.17, 0.22, 0.34), vUv.x);
+        vec3 color = vec3(0.006, 0.009, 0.014) + aurora * glow;
+        gl_FragColor = vec4(color, 1.0);
+      }
+    `,
+  });
+  const screen = new THREE.Mesh(new THREE.PlaneGeometry(4.1, 2.3), material);
   screen.position.copy(TV_CENTER);
   scene.add(screen);
   return screen;
