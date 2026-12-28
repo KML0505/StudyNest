@@ -99,6 +99,7 @@ export function initChat(onSend) {
 
 export function appendChatMessage({ id, name, text, at }) {
   if (!id || seenChatMessages.has(id)) return;
+  if (!Number.isFinite(at) || Math.abs(at) > 8.64e15) return;
 
   const log = $("chat-log");
   const item = document.createElement("article");

@@ -10,6 +10,17 @@ const MAX_CHAT_MESSAGES = 20;
 const PRESENCE_UPDATE_INTERVAL_MS = 200;
 const ROOM_CODE_CHARACTERS = "ABCDEFGHJKLMNPQRSTUVWXYZ23456789";
 const ROOM_CODE_PATTERN = /^[ABCDEFGHJKLMNPQRSTUVWXYZ23456789]{6}$/;
+const MAX_EPOCH_MS = 8.64e15;
+
+function isValidTimestamp(value) {
+  return Number.isFinite(value) && Math.abs(value) <= MAX_EPOCH_MS;
+}
+
+function monotonicNow() {
+  return typeof performance !== "undefined" && typeof performance.now === "function"
+    ? performance.now()
+    : Date.now();
+}
 
 export function createRoomCode() {
   const bytes = new Uint8Array(6);
@@ -93,7 +104,7 @@ export class Network {
                 finish(new Error("Supabase Realtime couldn't publish your room presence. Check the project's Realtime settings and try again."));
                 return;
               }
-              this.lastPresenceSentAt = Date.now();
+              this.lastPresenceSentAt = monotonicNow();
               finish();
             }).catch((error) => {
               console.error("Could not publish initial room presence", error);
@@ -133,9 +144,10 @@ export class Network {
 
   schedulePresenceUpdate() {
     if (!this.connected || !this.channel || this.presenceInFlight || this.presenceTimer !== null) return;
+    const elapsed = monotonicNow() - this.lastPresenceSentAt;
     const delay = Math.max(
       0,
-      PRESENCE_UPDATE_INTERVAL_MS - (Date.now() - this.lastPresenceSentAt)
+      PRESENCE_UPDATE_INTERVAL_MS - elapsed
     );
     this.presenceTimer = setTimeout(() => {
       this.presenceTimer = null;
@@ -150,7 +162,7 @@ export class Network {
     const version = this.presenceVersion;
     const presence = this.lastPresence;
     this.presenceInFlight = true;
-    this.lastPresenceSentAt = Date.now();
+    this.lastPresenceSentAt = monotonicNow();
     try {
       const status = await channel.track(presence);
       if (status !== "ok") console.error("Could not publish room presence", status);
@@ -201,7 +213,7 @@ export class Network {
   getChatMessages() {
     if (!this.connected) return [];
     return this.chatMessages
-      .filter((message) => Number.isFinite(message.at))
+      .filter((message) => isValidTimestamp(message.at))
       .map((message) => ({
         id: `local:${message.id}`,
         name: this.lastPresence?.n ?? "",
@@ -217,8 +229,7 @@ export class Network {
     if (
       typeof payload?.id !== "string" ||
       typeof payload.text !== "string" ||
-      !Number.isFinite(payload.at) ||
-      Math.abs(payload.at) > 8.64e15
+      !isValidTimestamp(payload.at)
     ) return;
 
     this.receivedChats.set(payload.id, {
@@ -246,8 +257,7 @@ export class Network {
           if (
             typeof message?.id !== "string" ||
             typeof message.text !== "string" ||
-            !Number.isFinite(message.at) ||
-            Math.abs(message.at) > 8.64e15
+            !isValidTimestamp(message.at)
           ) return [];
           return [{
             id: `remote:${presence.n}:${message.id}`,
