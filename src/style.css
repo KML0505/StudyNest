@@ -1,18 +1,18 @@
 :root {
-  --paper: #f3efe8;
-  --ink: #17191c;
-  --muted: #a6aaad;
-  --line: rgba(255, 255, 255, 0.12);
-  --glass: rgba(26, 29, 32, 0.82);
-  --accent: #d4ff78;
-  --accent-ink: #1d2515;
+  --paper: #e9edf2;
+  --ink: #101318;
+  --muted: #8e98a3;
+  --line: rgba(168, 196, 224, 0.14);
+  --glass: rgba(11, 15, 22, 0.88);
+  --accent: #73b9ff;
+  --accent-ink: #07131f;
   box-sizing: border-box;
 }
 * { box-sizing: border-box; }
 [hidden] { display: none !important; }
 
 html, body {
-  margin: 0; height: 100%; overflow: hidden; background: #17191c; color: var(--paper);
+  margin: 0; height: 100%; overflow: hidden; background: #080c12; color: var(--paper);
   font: 14px/1.4 "Trebuchet MS", "Segoe UI", sans-serif;
   color-scheme: dark;
 }
@@ -47,7 +47,7 @@ button:hover { background: rgba(255, 255, 255, .11); border-color: rgba(255, 255
 button:disabled { cursor: wait; opacity: .65; }
 button.active { background: var(--accent); color: var(--accent-ink); border-color: var(--accent); }
 button.solid { background: var(--accent); color: var(--accent-ink); border-color: var(--accent); font-weight: 700; }
-button.solid:hover { background: #e1ff9f; border-color: #e1ff9f; }
+button.solid:hover { background: #9bcbff; border-color: #9bcbff; }
 button:focus-visible, input:focus-visible { outline: 2px solid var(--accent); outline-offset: 3px; }
 input {
   background: rgba(255, 255, 255, .08); border: 1px solid var(--line); border-radius: 8px;
@@ -141,7 +141,7 @@ input::placeholder { color: #aeb2b4; }
   display: grid; grid-template-columns: 30px 1fr auto; align-items: center; gap: 10px;
   width: 100%; padding: 10px 12px; text-align: left; border-color: rgba(255,255,255,.1);
 }
-.mix-option.selected { border-color: rgba(212,255,120,.58); background: rgba(212,255,120,.09); }
+.mix-option.selected { border-color: rgba(115,185,255,.58); background: rgba(115,185,255,.09); }
 .mix-number { color: #a6aaad; font-size: 10px; font-variant-numeric: tabular-nums; }
 .mix-name { font-size: 13px; font-weight: 600; }
 .mix-play { color: #c9d4bf; font-size: 11px; }
@@ -177,13 +177,24 @@ input::placeholder { color: #aeb2b4; }
 
 #intro {
   position: fixed; inset: 0; z-index: 5; display: grid; place-items: center;
-  padding: 16px; background: rgba(16, 18, 20, .74); backdrop-filter: blur(10px);
+  padding: 16px; background:
+    radial-gradient(circle at 50% 42%, rgba(44, 92, 143, .16), transparent 32%),
+    rgba(5, 8, 13, .82);
+  backdrop-filter: blur(12px);
 }
-#intro .card { width: min(420px, 100%); padding: 24px; }
+#intro .card {
+  width: min(420px, 100%);
+  padding: 26px;
+  border-radius: 4px;
+  border-color: rgba(126, 184, 234, .22);
+  background: linear-gradient(145deg, rgba(13, 18, 27, .97), rgba(7, 11, 17, .97));
+  box-shadow: 0 28px 80px rgba(0, 0, 0, .48), 0 0 36px rgba(55, 135, 205, .08);
+}
 #intro h1 {
-  margin: 5px 0 4px; max-width: 320px;
-  font-size: clamp(28px, 5vw, 38px); line-height: 1.02; letter-spacing: -.045em;
-  font-family: Georgia, "Times New Roman", serif;
+  margin: 7px 0 7px; max-width: 320px;
+  font-size: clamp(30px, 5vw, 42px); line-height: 1.02; letter-spacing: -.055em;
+  font-family: "Trebuchet MS", "Segoe UI", sans-serif;
+  font-weight: 800;
   text-wrap: balance;
 }
 .eyebrow { margin: 0; color: var(--accent); font-size: 11px; font-weight: 800; text-transform: uppercase; letter-spacing: .12em; }
@@ -202,7 +213,7 @@ input::placeholder { color: #aeb2b4; }
   min-height: 82px; display: flex; flex-direction: column; align-items: center; justify-content: center;
   gap: 8px; padding: 8px 4px; font-size: 11px; color: #dcdfdc;
 }
-#shapes button.selected { border-color: var(--accent); background: rgba(212,255,120,.09); box-shadow: inset 0 0 0 1px var(--accent); color: #fff; }
+#shapes button.selected { border-color: var(--accent); background: rgba(115,185,255,.09); box-shadow: inset 0 0 0 1px var(--accent); color: #fff; }
 .swatch { width: 34px; height: 34px; box-shadow: inset 0 -5px 12px rgba(0,0,0,.12); }
 
 @media (max-width: 600px) {

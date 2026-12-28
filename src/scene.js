@@ -14,8 +14,8 @@ renderer.toneMapping = THREE.ACESFilmicToneMapping;
 renderer.toneMappingExposure = 1.08;
 
 export const scene = new THREE.Scene();
-scene.background = new THREE.Color("#17191c");
-scene.fog = new THREE.Fog("#17191c", 24, 42);
+scene.background = new THREE.Color("#080c12");
+scene.fog = new THREE.Fog("#080c12", 24, 42);
 
 // Orthographic camera looking at the room from a corner = isometric look.
 export const camera = new THREE.OrthographicCamera(-1, 1, 1, -1, 0.1, 100);

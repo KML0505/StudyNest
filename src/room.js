@@ -1,11 +1,11 @@
 import * as THREE from "three";
 import { scene, box, rbox, cyl, textTexture } from "./scene.js";
 
-// Minimal, calm palette. Back-left wall is x = -6, back-right wall is z = -6.
+// Deep, low-contrast palette with cool blue light instead of warm white surfaces.
 const C = {
-  wall: "#b9c0b4", wall2: "#cbd0c4", floor: "#8d8173", rug: "#65705e",
-  wood: "#a67d57", white: "#dddcd2", dark: "#24272a", sofa: "#59675d", sofa2: "#46544b",
-  cushion: "#7b8a72", green: "#728c63", paper: "#ded8c8",
+  wall: "#151d29", wall2: "#1a2635", floor: "#292d31", rug: "#26384a",
+  wood: "#4b3a30", white: "#aeb5bc", dark: "#11151b", sofa: "#314458", sofa2: "#26394c",
+  cushion: "#46627a", green: "#4e756a", paper: "#d7dce0",
 };
 
 export const TV_CENTER = new THREE.Vector3(2.6, 3, -5.9);
@@ -29,11 +29,11 @@ function shell() {
 }
 
 function wallDetails() {
-  rbox(2.6, 1.25, 0.08, C.wall, -5.95, 3.15, 2.6, 0.02).rotation.y = Math.PI / 2;
-  const poster = textTexture("KML05", 2.35, 1.05, C.wall, "#168bff", 76);
-  poster.ctx.shadowColor = "#168bff";
+  rbox(2.6, 1.25, 0.08, "#0b1018", -5.95, 3.15, 2.6, 0.02).rotation.y = Math.PI / 2;
+  const poster = textTexture("KML05", 2.35, 1.05, "#0b1018", "#78cfff", 76);
+  poster.ctx.shadowColor = "#78cfff";
   poster.ctx.shadowBlur = 22;
-  poster.ctx.fillStyle = "#168bff";
+  poster.ctx.fillStyle = "#78cfff";
   poster.ctx.font = "700 76px system-ui";
   poster.ctx.textAlign = "center";
   poster.ctx.textBaseline = "middle";
