@@ -7,6 +7,7 @@ import { createClient } from "@supabase/supabase-js";
 import { MAX_PLAYERS } from "./config.js";
 
 const MAX_CHAT_MESSAGES = 20;
+const PRESENCE_UPDATE_INTERVAL_MS = 200;
 const ROOM_CODE_CHARACTERS = "ABCDEFGHJKLMNPQRSTUVWXYZ23456789";
 const ROOM_CODE_PATTERN = /^[ABCDEFGHJKLMNPQRSTUVWXYZ23456789]{6}$/;
 
@@ -28,6 +29,10 @@ export class Network {
   localId = globalThis.crypto?.randomUUID?.() ??
     `player-${Date.now()}-${Math.random().toString(36).slice(2)}`;
   lastPresence = null;
+  lastPresenceSentAt = 0;
+  presenceTimer = null;
+  presenceInFlight = false;
+  presenceVersion = 0;
 
   async connect(roomCode) {
     const code = String(roomCode ?? "").trim().toUpperCase();
@@ -88,6 +93,7 @@ export class Network {
                 finish(new Error("Supabase Realtime couldn't publish your room presence. Check the project's Realtime settings and try again."));
                 return;
               }
+              this.lastPresenceSentAt = Date.now();
               finish();
             }).catch((error) => {
               console.error("Could not publish initial room presence", error);
@@ -110,6 +116,9 @@ export class Network {
 
   async disconnect() {
     this.connected = false;
+    if (this.presenceTimer !== null) clearTimeout(this.presenceTimer);
+    this.presenceTimer = null;
+    this.presenceInFlight = false;
     const channel = this.channel;
     this.channel = null;
     this.supabase = null;
@@ -118,12 +127,40 @@ export class Network {
 
   publish(state) {
     this.lastPresence = { ...state, chat: this.chatMessages };
-    if (this.connected && this.channel) {
-      this.channel.track(this.lastPresence).then((status) => {
-        if (status !== "ok") console.error("Could not publish room presence", status);
-      }).catch((error) => {
-        console.error("Could not publish room presence", error);
-      });
+    this.presenceVersion += 1;
+    this.schedulePresenceUpdate();
+  }
+
+  schedulePresenceUpdate() {
+    if (!this.connected || !this.channel || this.presenceInFlight || this.presenceTimer !== null) return;
+    const delay = Math.max(
+      0,
+      PRESENCE_UPDATE_INTERVAL_MS - (Date.now() - this.lastPresenceSentAt)
+    );
+    this.presenceTimer = setTimeout(() => {
+      this.presenceTimer = null;
+      void this.flushPresenceUpdate();
+    }, delay);
+  }
+
+  async flushPresenceUpdate() {
+    const channel = this.channel;
+    if (!this.connected || !channel || this.presenceInFlight) return;
+
+    const version = this.presenceVersion;
+    const presence = this.lastPresence;
+    this.presenceInFlight = true;
+    this.lastPresenceSentAt = Date.now();
+    try {
+      const status = await channel.track(presence);
+      if (status !== "ok") console.error("Could not publish room presence", status);
+    } catch (error) {
+      console.error("Could not publish room presence", error);
+    } finally {
+      if (this.channel === channel) {
+        this.presenceInFlight = false;
+        if (this.presenceVersion !== version) this.schedulePresenceUpdate();
+      }
     }
   }
 
