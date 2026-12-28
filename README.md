@@ -22,6 +22,12 @@ rooms, then redeploy. `VITE_SUPABASE_ROOM` is an optional channel namespace
 prefix; it defaults to `studynest-room-01`. The public anon key is intended for
 browser use; never use a Supabase service-role key here.
 
+Movement and chat use transient Realtime Broadcast messages; Presence is used
+for the connected-player roster, not movement or chat history. Chat is not
+stored and will not survive disconnects. Room channels are public, so a room
+code is not an authorization boundary. The four-player limit is checked by
+clients and is not an atomic server-side capacity guarantee.
+
 ## Controls
 
 | Action | How |
