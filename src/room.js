@@ -1,5 +1,5 @@
 import * as THREE from "three";
-import { scene, box, rbox, cyl } from "./scene.js";
+import { scene, box, rbox, cyl, textTexture } from "./scene.js";
 
 // Minimal, calm palette. Back-left wall is x = -6, back-right wall is z = -6.
 const C = {
@@ -29,9 +29,23 @@ function shell() {
 }
 
 function wallDetails() {
-  rbox(2.6, 1.25, 0.08, C.paper, -5.95, 3.15, 2.6, 0.02).rotation.y = Math.PI / 2;
-  rbox(2.3, 0.08, 0.04, C.wood, -5.88, 3.15, 2.6, 0.01).rotation.y = Math.PI / 2;
-  rbox(0.08, 0.72, 0.04, C.wood, -5.88, 3.15, 2.6, 0.01).rotation.y = Math.PI / 2;
+  rbox(2.6, 1.25, 0.08, C.wall, -5.95, 3.15, 2.6, 0.02).rotation.y = Math.PI / 2;
+  const poster = textTexture("KML05", 2.35, 1.05, C.wall, "#168bff", 76);
+  poster.ctx.shadowColor = "#168bff";
+  poster.ctx.shadowBlur = 22;
+  poster.ctx.fillStyle = "#168bff";
+  poster.ctx.font = "700 76px system-ui";
+  poster.ctx.textAlign = "center";
+  poster.ctx.textBaseline = "middle";
+  poster.ctx.fillText("KML05", poster.canvas.width / 2, poster.canvas.height / 2);
+  poster.texture.needsUpdate = true;
+  const sign = new THREE.Mesh(
+    new THREE.PlaneGeometry(2.35, 1.05),
+    new THREE.MeshBasicMaterial({ map: poster.texture })
+  );
+  sign.position.set(-5.89, 3.15, 2.6);
+  sign.rotation.y = Math.PI / 2;
+  scene.add(sign);
 }
 
 function desk() {
@@ -42,9 +56,9 @@ function desk() {
   [-4.2, -3, -1.8, -0.6].forEach((z) => {
     rbox(0.48, 0.035, 0.68, "#c9ccd3", -5.05, 1.37, z, 0.014);        // laptop base
     rbox(0.04, 0.48, 0.68, C.dark, -5.31, 1.63, z, 0.01);             // laptop screen
-    rbox(0.62, 0.12, 0.62, C.white, -3.9, 0.64, z, 0.05);             // chair seat
-    rbox(0.08, 0.6, 0.6, C.white, -3.6, 1.0, z, 0.04);                // chair back
-    cyl(0.05, 0.05, 0.5, C.dark, -3.9, 0.33, z);                      // pedestal
+    rbox(0.62, 0.12, 0.62, C.white, -3.9, 0.91, z, 0.05);             // chair seat
+    rbox(0.08, 0.6, 0.6, C.white, -3.6, 1.27, z, 0.04);               // chair back
+    cyl(0.05, 0.05, 0.77, C.dark, -3.9, 0.485, z);                    // pedestal
     cyl(0.3, 0.3, 0.04, C.dark, -3.9, 0.04, z);                       // base
   });
 

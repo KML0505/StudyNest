@@ -37,7 +37,10 @@ clients and is not an atomic server-side capacity guarantee.
 | Watch TV | **Watch TV** button → sit on the sofa, then click the TV to search or play a video |
 | Chat | Focus the lower-left chat bar to expand it and see room history |
 
-Music and YouTube searches open results on their respective sites. Paste a Spotify
-or YouTube link into the same search field to play it in the room. The TV screen
-stays black until you start watching; while open, it shows a slow aurora animation
-behind the search controls.
+The Music panel offers Lofi Beats, Deep Focus, and Peaceful Piano, with an in-room
+volume control. TV search runs on the screen and plays selected results there. To
+enable TV search, set `VITE_YOUTUBE_API_KEY` in your environment to a YouTube Data
+API key restricted to the YouTube Data API and your app's allowed referrers.
+
+The TV stays black until you start watching; while open, it shows a slow aurora
+animation behind the search controls.

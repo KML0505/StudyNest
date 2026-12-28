@@ -28,7 +28,7 @@ export const SHAPES = [
 
 /** Seats: `y` = sitting height, `face` = look direction. */
 export const SEATS = {
-  desk: { y: 0.75, face: [-1, 0], spots: [-4.2, -3, -1.8, -0.6].map((z) => [-3.9, z]) },
+  desk: { y: 1.02, face: [-1, 0], spots: [-4.2, -3, -1.8, -0.6].map((z) => [-3.9, z]) },
   tv:   { y: 0.8,  face: [0, -1], spots: [1, 1.9, 2.8, 3.7].map((x) => [x, 1.5]) },
 };
 
@@ -38,8 +38,8 @@ export const KEY_DIRS = {
   a: [0, -1], arrowleft: [0, -1], d: [0, 1], arrowright: [0, 1],
 };
 
-export const PLAYLISTS = [
-  { name: "Lofi Beats", id: "37i9dQZF1DWWQRwui0ExPn" },
-  { name: "Deep Focus", id: "37i9dQZF1DWZeKCadgRdKQ" },
-  { name: "Peaceful Piano", id: "37i9dQZF1DX4sWSpwq3LiO" },
+export const MUSIC_OPTIONS = [
+  { name: "Lofi Beats", videoId: "cbuZfY2S2UQ", start: 5247 },
+  { name: "Deep Focus", videoId: "6rvv8bU3pKA", start: 1658 },
+  { name: "Peaceful Piano", videoId: "oKj5wOJejsk", start: 0 },
 ];

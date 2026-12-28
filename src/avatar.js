@@ -53,6 +53,9 @@ export class Avatar {
     this.speed = 0;
     this.heading = 0;
     this.phase = Math.random() * 6; // desynchronises idle bobbing
+    this.idleSince = performance.now();
+    this.lastState = this.state;
+    this.sleepy = false;
 
     this.#buildMesh();
     this.#buildLabel();
@@ -63,6 +66,7 @@ export class Avatar {
     this.height = body.height;
 
     this.group = new THREE.Group();
+    this.eyes = [];
     this.body = new THREE.Mesh(
       body.geo(),
       new THREE.MeshStandardMaterial({ color: SHAPES[this.shape].color, roughness: 0.6 })
@@ -75,6 +79,7 @@ export class Avatar {
       const eye = new THREE.Mesh(new THREE.SphereGeometry(0.06, 8, 8), new THREE.MeshBasicMaterial({ color: "#111" }));
       eye.position.set(x, body.eye[0], body.eye[1]);
       this.group.add(eye);
+      this.eyes.push(eye);
     });
 
     this.group.position.set(this.x, 0, this.z);
@@ -92,12 +97,17 @@ export class Avatar {
 
   /** Ease toward the target: accelerate, glide to a stop, turn smoothly, sit when seated. */
   update(dt) {
+    const now = performance.now();
+    if (this.lastState !== this.state) {
+      this.lastState = this.state;
+      this.idleSince = now;
+    }
     const dx = this.tx - this.x, dz = this.tz - this.z, dist = Math.hypot(dx, dz);
     const seat = SEATS[this.state];
 
     const want = dist > 0.03 ? Math.min(MOVE_SPEED, dist * 5) : 0;
     this.speed += (want - this.speed) * (1 - Math.exp(-9 * dt));
-    this.moving = dist > 0.05;
+    const beforeX = this.x, beforeZ = this.z;
     if (dist > 0.03) {
       const s = Math.min(dist, this.speed * dt);
       const nextX = this.x + (dx / dist) * s;
@@ -110,6 +120,14 @@ export class Avatar {
         if (!isBlocked(this.x, nextZ, this.state, this.tx, this.tz, this.x, this.z)) this.z = nextZ;
       }
     } else { this.x = this.tx; this.z = this.tz; }
+    this.moving = Math.hypot(this.x - beforeX, this.z - beforeZ) > 0.001;
+    if (this.moving) this.idleSince = now;
+    else if (dist > 0.03) {
+      this.tx = this.x;
+      this.tz = this.z;
+      this.speed = 0;
+    }
+    this.sleepy = !this.moving && now - this.idleSince >= 180_000;
 
     const sofa = OBSTACLES.find((o) => o.seatState === "tv");
     if (this.leavingSeat) {
@@ -132,11 +150,14 @@ export class Avatar {
     this.group.position.set(this.x, y, this.z);
 
     // Soft hop + forward lean while walking, slow breathing at rest.
-    const t = performance.now() / 1000 + this.phase;
+    const t = now / 1000 + this.phase;
     const hop = this.moving ? Math.abs(Math.sin(t * 9)) * 0.05 * Math.min(1, this.speed / 2) : 0;
     this.body.position.y = this.height / 2 + hop;
-    this.body.rotation.x = Math.min(0.14, this.speed * 0.035);
+    this.body.rotation.x = this.moving ? Math.min(0.14, this.speed * 0.035) : this.sleepy ? 0.1 + Math.sin(t * 1.1) * 0.07 : 0;
     this.body.scale.y = 1 + Math.sin(t * 2) * 0.02;
+    this.eyes.forEach((eye) => {
+      eye.scale.y = this.sleepy ? 0.18 + (Math.sin(t * 1.1) + 1) * 0.08 : 1;
+    });
   }
 
   leaveSeat(targetX, targetZ) {
